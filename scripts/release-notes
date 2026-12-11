@@ -1,0 +1,11 @@
+#!/bin/sh
+# Print the RELEASE_NOTES.md section for a tag; nothing if there is none.
+#
+#   scripts/release-notes v1.0.0
+set -eu
+
+awk -v heading="## $1" '
+	$0 == heading { found = 1; next }
+	/^## / { found = 0 }
+	found && (printed || NF) { print; printed = 1 }
+' "$(dirname "$0")/../RELEASE_NOTES.md"

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Build (if needed), set up (the first time) and run the agent on a Mac.
+#
+#   scripts/run            start the agent in this terminal; Ctrl-C stops it
+#   scripts/run -b         rebuild first
+#   scripts/run -s         run setup again first (new roles, changed access)
+#
+# Extra arguments go to the agent, e.g. 'scripts/run -- -v' for debug logging.
+set -eu
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+AGENT_HOME="${VAULT_SSH_AGENT_HOME:-$HOME/.vault-ssh-agent}"
+
+build=
+setup=
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-b) build=1 ;;
+	-s) setup=1 ;;
+	--) shift; break ;;
+	-h | --help) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 0 ;;
+	*) echo "unknown option $1; see scripts/run -h" >&2; exit 2 ;;
+	esac
+	shift
+done
+
+[ "$(uname -s)" = Darwin ] || { echo "scripts/run is for macOS" >&2; exit 1; }
+# Not uname -m, which reports x86_64 in a Rosetta terminal.
+if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then arch=arm64; else arch=amd64; fi
+BIN="$ROOT/bin/vault-ssh-agent-darwin-$arch"
+
+if [ -S "$AGENT_HOME/agent.sock" ] && nc -U -z "$AGENT_HOME/agent.sock" 2>/dev/null; then
+	echo "An agent is already running. Stop it first (Ctrl-C, or Quit in its menu)." >&2
+	exit 1
+fi
+
+if [ -n "$build" ] || [ ! -x "$BIN" ]; then
+	docker info >/dev/null 2>&1 || { echo "Docker isn't running; it is needed to build." >&2; exit 1; }
+	make -C "$ROOT" darwin sign
+fi
+
+if [ -n "$setup" ] || [ ! -f "$AGENT_HOME/config.yaml" ]; then
+	"$BIN" setup
+fi
+
+exec "$BIN" "$@" serve

@@ -1,0 +1,11 @@
+# ~/.config/systemd/user/vault-ssh-agent.service
+# systemctl --user daemon-reload && systemctl --user enable --now vault-ssh-agent
+[Unit]
+Description=vault-ssh-agent (Vault-signed SSH certificates)
+
+[Service]
+ExecStart=%h/.local/bin/vault-ssh-agent serve
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Run the Go toolchain inside the golang container; module and build caches
+# live in named Docker volumes so nothing is written to the host's Go paths.
+set -eu
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# GO_IMAGE comes from the environment, else from .env (see .env.example). The
+# file is read, not sourced, so nothing in it is executed.
+if [ -z "${GO_IMAGE:-}" ] && [ -f "$ROOT/.env" ]; then
+	GO_IMAGE="$(sed -n 's/^GO_IMAGE=//p' "$ROOT/.env" | tail -n 1)"
+fi
+IMAGE="${GO_IMAGE:-golang:latest}"
+
+exec docker run --rm -i \
+	--platform linux/amd64 \
+	-v "$ROOT:/src" -w /src \
+	-v vault-ssh-agent-gomod:/go/pkg/mod \
+	-v vault-ssh-agent-gobuild:/root/.cache/go-build \
+	-e CGO_ENABLED=0 \
+	-e GOTOOLCHAIN="${GOTOOLCHAIN:-auto}" \
+	-e GOFLAGS="${GOFLAGS:--modcacherw}" \
+	-e GOOS -e GOARCH \
+	"$IMAGE" go "$@"

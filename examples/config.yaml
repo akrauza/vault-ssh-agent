@@ -1,0 +1,55 @@
+# ~/.vault-ssh-agent/config.yaml
+#
+# Normally written by 'vault-ssh-agent setup', which discovers the profiles
+# for you. This file documents every setting for hand-editing.
+vault:
+  address: https://vault.example.com:8200
+  # ca_cert: ~/.vault-ssh-agent/ca.pem
+
+  # How the agent gets its own token. It never uses ~/.vault-token,
+  # VAULT_TOKEN or the vault CLI, and only logs in when a certificate is
+  # actually needed.
+  auth:
+    method: oidc            # oidc | userpass | ldap | radius | approle | jwt | aws | token
+    mount: oidc
+    role: default
+    # redirect_uri must be in the OIDC role's allowed_redirect_uris.
+    redirect_uri: http://localhost:8250/oidc/callback
+    listen_address: localhost:8250
+
+  # Other methods, for reference:
+  # auth: {method: radius, mount: radius, username: jdoe}           # prompts via 'vault-ssh-agent login'
+  # auth: {method: approle, role_id: "...", secret_id_file: ~/.vault-ssh-agent/secret-id}
+  # auth: {method: aws, mount: aws-prod, role: my-iam-role, region: us-east-1}
+  # auth: {method: jwt, mount: gitlab, role: jdoe, jwt_file: /run/secrets/jwt}
+
+# socket_dir: ~/.vault-ssh-agent   # agent.sock + <profile>.sock
+# upstream_agent: ""     # default: $SSH_AUTH_SOCK at startup; "none" to disable
+# refresh_before: 2m
+# auto_login: true       # only applies to methods that can run unattended
+# confirm: true          # ask before every login; false only where no dialog can be shown
+
+# discover:
+#   mounts: [ssh-client-signer] # SSH mounts 'setup' searches; default: all visible
+
+profiles:
+  app_ubuntu:
+    mount: ssh-client-signer
+    role: app_ubuntu
+    principals: [ubuntu]  # optional: empty uses the role's default_user
+    ttl: 15m
+    extensions: [permit-pty, permit-port-forwarding]
+
+  app_centos:
+    mount: ssh-client-signer
+    role: app_centos
+    principals: [centos]
+    ttl: 10m
+    extensions: [permit-pty, permit-port-forwarding]
+
+  deploy:
+    mount: ssh-client-signer
+    role: svc_deploy
+    principals: [svc-deploy]
+    ttl: 15m
+    extensions: [permit-pty]

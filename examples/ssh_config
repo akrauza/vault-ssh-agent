@@ -1,0 +1,17 @@
+# ~/.ssh/config (near the top: ssh uses the first value it finds)
+
+# Logins as users the agent has a certificate for use that user's socket, so
+# the server sees exactly one certificate. Each login asks Allow/Deny. List
+# your own certificate accounts after "Match user".
+Match user ubuntu,centos
+    IdentityAgent ~/.vault-ssh-agent/users/%r.sock
+
+# Forward only to hosts you trust. forward.sock asks which account to use on
+# every connection and never offers your other keys.
+Host trusted-host
+    ForwardAgent ~/.vault-ssh-agent/forward.sock
+
+# Alternatively, jump instead of forwarding: every hop authenticates from
+# this machine (and asks here), and intermediate hosts never get an agent.
+Host app-01 other-internal-host
+    ProxyJump ubuntu@192.0.2.10

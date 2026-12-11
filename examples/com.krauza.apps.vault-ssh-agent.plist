@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  ~/Library/LaunchAgents/com.krauza.apps.vault-ssh-agent.plist
+  'vault-ssh-agent install' writes this for you; use this file only to do it
+  by hand.
+  A LaunchAgent (not a LaunchDaemon) so it runs in your login session with
+  access to the login Keychain and can open the browser for OIDC.
+  Replace /usr/local/bin with wherever you installed the binary.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.krauza.apps.vault-ssh-agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/vault-ssh-agent</string>
+    <string>serve</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>/Users/YOU/Library/Logs/vault-ssh-agent.log</string>
+  <key>StandardErrorPath</key>
+  <!-- launchd does not expand ~; use your own home directory. -->
+  <string>/Users/YOU/Library/Logs/vault-ssh-agent.log</string>
+</dict>
+</plist>
